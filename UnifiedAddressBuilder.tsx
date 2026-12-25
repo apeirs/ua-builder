@@ -7,6 +7,8 @@ import {
   isMetadata,
   isShielded,
   isTransparent,
+  keepsShielded,
+  saplingOnly,
   itemName,
   metadataValue,
   EXPIRY_HEIGHT,
@@ -23,7 +25,7 @@ import {
 const ITEM_META: Record<number, { icon: string; accent: string; note: string }> = {
   0: { icon: '◇', accent: '#64748b', note: 'Public: sender, amount and this address are visible on-chain' },
   1: { icon: '◈', accent: '#6b7280', note: 'Public: sender, amount and this address are visible on-chain' },
-  2: { icon: '✦', accent: '#34d399', note: 'Shielded: for wallets without Orchard support' },
+  2: { icon: '✦', accent: '#34d399', note: 'Shielded: since NU8 it can only be paid with funds already in Sapling' },
   3: { icon: '❋', accent: '#a78bfa', note: 'Shielded: preferred by current wallets' },
 };
 const OTHER_META = { icon: '•', accent: '#64748b', note: 'Experimental or unknown receiver type' };
@@ -289,9 +291,20 @@ export default function UnifiedAddressBuilder() {
             )}
           </div>
 
-          {((droppedTransparent && collected.sources.length === 1) || keptTransparent || collected.sources.length > 1) && (
+          {((droppedTransparent && collected.sources.length === 1) || keptTransparent || collected.sources.length > 1 || saplingOnly(chosen)) && (
             <ul className="rounded-xl bg-brand/5 border border-brand/10 px-5 py-3 space-y-1.5 list-none m-0">
-              {droppedTransparent && collected.sources.length === 1 && (
+              {saplingOnly(chosen) && (
+                <li className="text-[12px] text-amber-600 dark:text-amber-400 leading-relaxed">
+                  No Orchard receiver: since NU8 no new funds can enter Sapling, so only a sender spending Sapling funds
+                  can pay this address privately.
+                </li>
+              )}
+              {droppedTransparent && collected.sources.length === 1 && !keepsShielded(collected.items, chosen) && (
+                <li className="text-[12px] text-amber-600 dark:text-amber-400 leading-relaxed">
+                  The new address leaves out a shielded receiver of your old one, so some senders will pay it through a different pool, or not at all.
+                </li>
+              )}
+              {droppedTransparent && collected.sources.length === 1 && keepsShielded(collected.items, chosen) && (
                 <li className="text-[12px] text-zinc-500 dark:text-[#7a8a9e] leading-relaxed">
                   Payments to the new address reach the same wallet, because it holds the same shielded receivers.
                   Senders can no longer fall back to a public transparent payment. It is still linkable to your old

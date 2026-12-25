@@ -210,3 +210,20 @@ describe('rejections', () => {
   });
   it('errors are AddressError', () => expect(() => parseAddress('t1abc')).toThrow(AddressError));
 });
+
+import { keepsShielded, saplingOnly } from '../unifiedAddress';
+
+describe('NU8: Sapling-only selections', () => {
+  const item = (typecode: number) => ({ typecode, data: new Uint8Array(typecode === 0 ? 20 : 43) });
+  const [t, s, o] = [item(0), item(2), item(3)];
+  it('flags Sapling without Orchard', () => {
+    expect(saplingOnly([s])).toBe(true);
+    expect(saplingOnly([t, s])).toBe(true);
+    expect(saplingOnly([s, o])).toBe(false);
+    expect(saplingOnly([o])).toBe(false);
+  });
+  it('does not claim the same shielded receivers after one is dropped', () => {
+    expect(keepsShielded([t, s, o], [s])).toBe(false);
+    expect(keepsShielded([t, s, o], [s, o])).toBe(true);
+  });
+});

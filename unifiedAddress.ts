@@ -59,6 +59,12 @@ const T_PREFIXES: Record<string, { kind: 'p2pkh' | 'p2sh'; network: Network }> =
 
 export const isTransparent = (tc: number) => tc === P2PKH || tc === P2SH;
 export const isShielded = (tc: number) => tc === SAPLING || tc === ORCHARD;
+/** ZIP 219: since NU8 no new value can enter Sapling, so with no Orchard receiver only Sapling funds can pay it. */
+export const saplingOnly = (items: Item[]) =>
+  items.some((i) => i.typecode === SAPLING) && !items.some((i) => i.typecode === ORCHARD);
+/** True if every shielded receiver of `all` is still in `chosen`. */
+export const keepsShielded = (all: Item[], chosen: Item[]) =>
+  all.filter((i) => isShielded(i.typecode)).every((i) => chosen.some((c) => c.typecode === i.typecode));
 export const isMetadata = (tc: number) => tc >= 0xc0 && tc <= 0xfc;
 const isExperimental = (tc: number) => tc >= 0xfffa && tc <= 0xffff;
 const isMustUnderstand = (tc: number) => tc >= 0xe0 && tc <= 0xfc;
